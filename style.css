@@ -260,7 +260,39 @@ html[data-font="xlarge"] .grid { grid-template-columns: repeat(2, minmax(0, 1fr)
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 .preview-chip { position: fixed; left: 8px; bottom: 8px; z-index: 65; font-size: 11px; padding: 2px 8px; border-radius: 8px; background: #c0392b; color: #fff; opacity: .85; pointer-events: none; }
 
-@media (max-width: 350px) { .font-label { display: none; } main { padding-left: 16px; padding-right: 16px; } }
+/* ── 어른용 / 어린이용 고르기 ── */
+.mode { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); }
+.mode button { min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: .82rem; font-weight: 700; color: var(--dim); letter-spacing: .02em; }
+.mode button[aria-pressed="true"] { background: var(--gold); color: #2a1f08; }
+body.reading .mode { border-color: #dccfae; background: #fff; }
+body.reading .mode button { color: var(--ink-soft); }
+body.reading .mode button[aria-pressed="true"] { color: #2a1f08; }
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0 0; }
+.pick button { padding: 12px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--cream); text-align: center; line-height: 1.35; }
+.pick button b { display: block; font-size: 1rem; }
+.pick button small { display: block; margin-top: 2px; font-size: .76rem; color: var(--dim); }
+.pick button[aria-pressed="true"] { border-color: var(--gold-hi); background: rgba(231, 198, 124, .16); box-shadow: 0 0 0 1px var(--gold-hi); }
+.tile .ok.star { color: var(--gold-hi); }
+
+/* ── 어린이용 카드 ── */
+.k-img { display: block; width: 100%; max-width: 100%; aspect-ratio: 4 / 3; height: auto; margin: 12px 0 0; border-radius: 16px; object-fit: cover; background: #efe4c8; box-shadow: 0 8px 22px rgba(60, 40, 10, .18); }
+.k-title { margin: 14px 0 0; font-size: 1.5rem; line-height: 1.35; color: var(--green-deep); }
+.k-who { display: inline-block; margin: 12px 0 0; padding: 3px 12px; border-radius: 999px; background: var(--green-deep); color: var(--gold-hi); font-size: .82rem; font-weight: 700; letter-spacing: .06em; }
+.k-ref { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: #f2ead6; color: #6b521a; font-size: .9rem; line-height: 1.6; }
+.k-ref b { color: #8a6a22; }
+.k-story p { margin: 12px 0 0; font-size: 1.05rem; line-height: 1.85; }
+.question { background: #efe9f5; box-shadow: inset 3px 0 0 #6f4aa3; }
+.question h3 { color: #5b3a82; }
+.question p { font-weight: 600; }
+.practice.kid { box-shadow: inset 3px 0 0 var(--gold); }
+.practice.kid h3 { color: #8a6a22; }
+.done-btn.star { border-color: #c99a2e; color: #7a5a12; }
+.done-btn.star .chk { border-color: #c99a2e; }
+.done-btn.star[aria-pressed="true"] { background: #e9b949; border-color: #e9b949; color: #2a1f08; }
+.done-btn.star[aria-pressed="true"] .chk { background: #fff; color: #c99a2e; }
+
+@media (max-width: 420px) { .font-label { display: none; } .font { gap: 4px; } .font button { width: 36px; height: 36px; } .mode button { padding: 0 9px; } .top-in { padding-left: 14px; padding-right: 14px; } }
+@media (max-width: 350px) { main { padding-left: 16px; padding-right: 16px; } .brand { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .flame, .tile, .tile.today, .sheet, .enter, .in-top, .in-title, .in-sub, .in-tree, .in-hint, body::before { animation: none; }
   .doors, .curtain { display: none; }

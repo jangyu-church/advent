@@ -14,6 +14,9 @@
   }
 
   var CARDS = D.cards, ACTS = D.acts;
+  var KIDS = {};
+  ((window.ADVENT_KIDS && window.ADVENT_KIDS.cards) || []).forEach(function (k) { KIDS[k.date] = k; });
+  var HAS_KIDS = Object.keys(KIDS).length > 0;
   var START = CARDS[0].date, END = CARDS[CARDS.length - 1].date;
   var WD = ['주일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
   var WD1 = ['주일', '월', '화', '수', '목', '금', '토'];
@@ -85,6 +88,25 @@
     b.addEventListener('click', function () { setFont(b.getAttribute('data-font')); });
   });
   setFont(store.get('font', 'normal'));
+
+  /* ── 어른용 / 어린이용 ── */
+  var mode = 'adult';
+  function setMode(m, quiet) {
+    mode = (m === 'kids' && HAS_KIDS) ? 'kids' : 'adult';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-mode') === mode ? 'true' : 'false');
+    });
+    store.set('mode', mode);
+    if (!quiet) toast(mode === 'kids' ? '어린이용 묵상으로 바꿨어요' : '어른용 묵상으로 바꿨어요');
+  }
+  (function () {
+    var m = null;
+    try { m = new URLSearchParams(location.search).get('m'); } catch (e) {}
+    setMode(m === 'kids' || m === 'adult' ? m : store.get('mode', 'adult'), true);
+  })();
+  var modeBox = document.querySelector('.mode');
+  if (modeBox && !HAS_KIDS) modeBox.hidden = true;
+  function doneKey() { return mode === 'kids' ? 'kidsDone' : 'done'; }
 
   /* ── 홈 화면 설치 안내 ── */
   var ua = navigator.userAgent || '';
@@ -186,6 +208,9 @@
       h += candleFig(4) + '<p class="eyebrow">' + esc(D.subtitle || '') + ' · 2026</p><h1 class="serif">성탄을 축하합니다</h1>' +
         '<p class="lead">스물일곱 칸을 모두 다시 볼 수 있습니다.</p>' + enterBtn('묵상 다시 보기');
     }
+    if (HAS_KIDS) h += '<div class="pick" role="group" aria-label="묵상 고르기">' +
+      '<button type="button" data-mode="adult" aria-pressed="' + (mode === 'adult') + '"><b>어른용</b><small>성경 속 한 사람 · 작은 실천</small></button>' +
+      '<button type="button" data-mode="kids" aria-pressed="' + (mode === 'kids') + '"><b>어린이용</b><small>그림 이야기 · 별 스티커</small></button></div>';
     h += '</section><div id="installSlot"></div>';
     h += '<footer class="foot">' +
       '<button type="button" class="btn line" data-act="share-app">대림절 묵상 앱 알리기</button>' +
@@ -213,7 +238,7 @@
         if (isToday && !op) hasToday = true;
         h += '<button type="button" class="tile' + (isToday ? ' today' : '') + (op ? ' read' : '') + '" data-open="' + c.date + '"' + delay + '>' +
           '<span class="d">' + dlabel + '</span><span class="n serif">' + (isToday && !op ? '오늘 열기' : esc(c.name)) + '</span>' +
-          (has('done', c.date) ? '<span class="ok" aria-label="실천함">✓</span>' : '') + '</button>';
+          (has(doneKey(), c.date) ? (mode === 'kids' ? '<span class="ok star" aria-label="별 스티커">★</span>' : '<span class="ok" aria-label="실천함">✓</span>') : '') + '</button>';
       }
     });
     h += '</div><p class="st-hint">' + (hasToday ? '빛나는 칸을 눌러 여세요' : p === 'before' ? '11월 29일부터 하루에 한 칸씩 열립니다' : p === 'after' ? '보고 싶은 칸을 눌러 보세요' : '지난 칸은 언제든 다시 볼 수 있습니다') + '</p>';
@@ -285,17 +310,31 @@
   }
 
   /* ── 한 칸(카드) ── */
+  function kidsBody(c, k, done) {
+    return '<p class="c-act">어린이 묵상</p>' +
+      '<img class="k-img" src="img/kids/' + esc(k.img) + '.webp" alt="' + esc(c.name) + ' 이야기 그림" width="800" height="600">' +
+      '<span class="k-who">오늘의 사람 · ' + esc(c.name) + '</span>' +
+      '<h1 class="k-title serif">' + esc(k.title) + '</h1>' +
+      '<p class="k-ref"><b>오늘 찾아 읽을 말씀 · ' + esc(c.ref) + '</b><br>부모님과 함께 성경에서 찾아 소리 내어 읽어 봐요.</p>' +
+      '<div class="k-story">' + (k.story || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
+      '<section class="box question"><h3>생각해 봐요</h3><p>' + esc(k.question) + '</p></section>' +
+      '<section class="box practice kid"><h3>오늘 해 볼 일</h3><p>' + esc(k.action) + '</p>' +
+      '<button type="button" class="done-btn star" data-act="done" data-date="' + c.date + '" aria-pressed="' + done + '"><span class="chk">★</span><span class="lbl">' + (done ? '별 스티커 붙였어요!' : '해 봤어요 · 별 스티커 붙이기') + '</span></button></section>' +
+      '<section class="box prayer"><h3>함께 기도해요</h3><p class="serif">' + esc(k.prayer) + '</p></section>';
+  }
+
   function renderCard(c, first) {
-    var t = today(), a = actOf(c.date), idx = CARDS.indexOf(c), done = has('done', c.date);
+    var t = today(), a = actOf(c.date), idx = CARDS.indexOf(c), done = has(doneKey(), c.date);
     var prev = CARDS[idx - 1], next = CARDS[idx + 1];
-    var h = '<article class="sheet">' +
+    var k = mode === 'kids' ? KIDS[c.date] : null;
+    var h = '<article class="sheet">' + (k ? kidsBody(c, k, done) :
       '<p class="c-act">' + a.no + '막 · ' + esc(a.title) + '</p>' +
       '<p class="c-date">' + mdLong(c.date) + ' ' + WD[wday(c.date)] + ' · ' + (idx + 1) + '번째 칸</p>' +
       '<div class="c-head"><h1 class="c-name serif">' + esc(c.name) + '</h1><span class="c-ref">' + esc(c.ref) + '</span></div>' +
       '<p class="c-story">' + esc(c.story) + '</p>' +
       '<section class="box practice"><h3>오늘의 작은 실천</h3><p>' + esc(c.practice) + '</p>' +
       '<button type="button" class="done-btn" data-act="done" data-date="' + c.date + '" aria-pressed="' + done + '"><span class="chk">✓</span><span class="lbl">' + (done ? '했어요' : '오늘 했어요') + '</span></button></section>' +
-      '<section class="box prayer"><h3>짧은 기도</h3><p class="serif">' + esc(c.prayer) + '</p></section>' +
+      '<section class="box prayer"><h3>짧은 기도</h3><p class="serif">' + esc(c.prayer) + '</p></section>') +
       '<div class="c-actions">' +
       '<button type="button" class="btn" data-act="share-card" data-date="' + c.date + '">이 칸 보내기 (카카오톡 등)</button>' +
       '<button type="button" class="btn line" data-act="back">묵상 목록으로</button></div>' +
@@ -388,9 +427,10 @@
   var BASE = location.origin + location.pathname;
 
   document.addEventListener('click', function (e) {
-    var el = e.target.closest ? e.target.closest('[data-open],[data-locked],[data-act],[data-goact]') : null;
+    var el = e.target.closest ? e.target.closest('[data-open],[data-locked],[data-act],[data-goact],[data-mode]') : null;
     if (!el || busy) return;
     if (el.hasAttribute('data-goact')) return goAct(+el.getAttribute('data-goact'));
+    if (el.hasAttribute('data-mode')) { var nm = el.getAttribute('data-mode'); if (nm !== mode) { setMode(nm); route(); } return; }
     if (el.hasAttribute('data-open')) return openCard(el.getAttribute('data-open'), el.hasAttribute('data-replace'));
     if (el.hasAttribute('data-locked')) {
       var d = el.getAttribute('data-locked');
@@ -401,15 +441,16 @@
     if (act === 'enter') return enter();
     if (act === 'done') {
       var date = el.getAttribute('data-date'), on = el.getAttribute('aria-pressed') !== 'true';
-      mark('done', date, on);
+      mark(doneKey(), date, on);
       el.setAttribute('aria-pressed', String(on));
-      el.querySelector('.lbl').textContent = on ? '했어요' : '오늘 했어요';
-      if (on) toast('잘하셨습니다. 표시해 두었어요');
+      var kidsBtn = el.classList.contains('star');
+      el.querySelector('.lbl').textContent = kidsBtn ? (on ? '별 스티커 붙였어요!' : '해 봤어요 · 별 스티커 붙이기') : (on ? '했어요' : '오늘 했어요');
+      if (on) toast(kidsBtn ? '⭐ 잘했어요! 별 스티커를 붙였어요' : '잘하셨습니다. 표시해 두었어요');
       return;
     }
     if (act === 'share-card') {
       var c = cardOf(el.getAttribute('data-date'));
-      return share(D.church + ' ' + D.title, '[' + D.title + '] ' + mdLong(c.date) + ' · ' + c.name + '\n오늘의 칸을 함께 열어요.', BASE + '#' + c.date);
+      return share(D.church + ' ' + D.title, '[' + D.title + (mode === 'kids' ? ' · 어린이' : '') + '] ' + mdLong(c.date) + ' · ' + c.name + '\n오늘의 칸을 함께 열어요.', BASE + (mode === 'kids' ? '?m=kids' : '') + '#' + c.date);
     }
     if (act === 'share-app') return share(D.church + ' ' + D.title, '[' + D.church + ' ' + (D.subtitle || '') + '] ' + D.title + '\n매일 한 칸씩, 성경 속 한 사람을 만나요.', BASE);
     if (act === 'install-close') { forceInstall = false; androidHelp = false; store.set('installDismissed', 1); return renderInstall(); }
